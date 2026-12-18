@@ -14,12 +14,31 @@
       "empresa": "Minassal Ltda",
       "local": "Poços de Caldas/MG",
       "palavras_chave": [
-        "merchandising", "promotores", "equipe de campo", "auditoria",
-        "ponto de venda", "pdv", "metas", "indicadores", "kpi", "campanhas",
-        "execução", "preços", "validade", "automação", "python",
-        "inteligência artificial", "ia", "relatórios", "dados",
-        "gestão de equipe", "liderança", "trade marketing", "vendas",
-        "distribuição"
+        "merchandising",
+        "promotores",
+        "equipe de campo",
+        "auditoria",
+        "ponto de venda",
+        "pdv",
+        "metas",
+        "indicadores",
+        "kpi",
+        "campanhas",
+        "execução",
+        "preços",
+        "validade",
+        "automação",
+        "python",
+        "inteligência artificial",
+        "ia",
+        "relatórios",
+        "dados",
+        "gestão de equipe",
+        "liderança",
+        "trade marketing",
+        "vendas",
+        "distribuição",
+        "excel"
       ],
       "periodo": "2018 - atual (Coordenador desde 2022)"
     },
@@ -32,8 +51,11 @@
       "empresa": "Ponto Com Informática (negócio próprio)",
       "local": "Poços de Caldas/MG",
       "palavras_chave": [
-        "informática", "manutenção de computadores", "atendimento ao cliente",
-        "suporte técnico", "empreendedorismo"
+        "informática",
+        "manutenção de computadores",
+        "atendimento ao cliente",
+        "suporte técnico",
+        "empreendedorismo"
       ],
       "periodo": "2014 - 2018"
     },
@@ -46,8 +68,14 @@
       "empresa": "Companhia Brasileira de Logística - CBL Logística",
       "local": "Poços de Caldas/MG",
       "palavras_chave": [
-        "logística", "rastreamento", "frotas", "rotas", "coordenação",
-        "operações", "relatórios", "transporte"
+        "logística",
+        "rastreamento",
+        "frotas",
+        "rotas",
+        "coordenação",
+        "operações",
+        "relatórios",
+        "transporte"
       ],
       "periodo": "2008 - 2014"
     },
@@ -60,8 +88,12 @@
       "empresa": "Transtassi Ltda",
       "local": "Poços de Caldas/MG",
       "palavras_chave": [
-        "tráfego", "rastreamento", "rotas", "transporte rodoviário",
-        "atendimento", "manutenção"
+        "tráfego",
+        "rastreamento",
+        "rotas",
+        "transporte rodoviário",
+        "atendimento",
+        "manutenção"
       ],
       "periodo": "2004 - 2008"
     },
@@ -74,7 +106,11 @@
       "empresa": "ATM Projetos de Rede Externa / Telemig",
       "local": "Poços de Caldas/MG",
       "palavras_chave": [
-        "telefonia", "redes", "autocad", "mapas", "projetos",
+        "telefonia",
+        "redes",
+        "autocad",
+        "mapas",
+        "projetos",
         "cadastro técnico"
       ],
       "periodo": "1996 - 2002"
@@ -93,7 +129,7 @@
     "Metas e indicadores (KPI)",
     "Automação de processos com Python e IA",
     "Streamlit e GitHub Pages",
-    "Planilhas e análise de dados de vendas",
+    "Excel, planilhas e análise de dados de vendas",
     "Logística e rastreamento de frotas",
     "Inglês técnico para leitura"
   ],
