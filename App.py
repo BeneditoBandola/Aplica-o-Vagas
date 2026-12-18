@@ -1,10 +1,10 @@
-# Currículo adaptado à vaga — Benedito
-# Cole o texto da vaga (ou o link), o programa cruza com o banco de
-# experiências, mostra a aderência e gera o PDF + textos para a Gupy.
-import io
+# Currículo adaptado à vaga — Benedito (v2)
+# Abas: gerar currículo | buscar vagas | histórico
 import json
 import re
 import unicodedata
+import urllib.parse
+from datetime import date
 from pathlib import Path
 
 import streamlit as st
@@ -15,6 +15,18 @@ except ImportError:
     requests = None
 
 PASTA = Path(__file__).parent
+
+# Requisitos comuns de vagas, para mostrar o que falta no banco
+REQUISITOS_COMUNS = [
+    "excel", "power bi", "sap", "erp", "crm", "salesforce", "sql",
+    "inglês fluente", "espanhol", "cnh", "veículo próprio",
+    "gestão de pessoas", "treinamento", "negociação", "prospecção",
+    "carteira de clientes", "sell in", "sell out", "estoque", "inventário",
+    "logística reversa", "roteirização", "auditoria", "indicadores",
+    "metas", "relatórios", "apresentações", "planejamento estratégico",
+    "orçamento", "custos", "margem", "precificação", "concorrência",
+    "pesquisa de mercado", "e-commerce", "redes sociais", "google analytics",
+]
 
 
 def sem_acento(texto):
@@ -32,26 +44,22 @@ def baixar_texto_do_link(url):
         return ""
     try:
         r = requests.get(url, timeout=20, headers={"User-Agent": "Mozilla/5.0"})
-        html = r.text
-        html = re.sub(r"<script.*?</script>", " ", html, flags=re.S | re.I)
+        html = re.sub(r"<script.*?</script>", " ", r.text, flags=re.S | re.I)
         html = re.sub(r"<style.*?</style>", " ", html, flags=re.S | re.I)
-        texto = re.sub(r"<[^>]+>", " ", html)
-        return re.sub(r"\s+", " ", texto).strip()
+        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
     except Exception:
         return ""
 
 
 def termo_na_vaga(vaga, palavra):
-    # Casa a palavra inteira (singular ou plural), para "ia" não casar
-    # dentro de "confeitaria" nem "meta" dentro de "metal".
     termo = sem_acento(palavra).strip()
-    if termo.endswith("coes"):  # operações / operação
+    if termo.endswith("coes"):
         padrao = re.escape(termo[:-4] + "cao") + "|" + re.escape(termo)
-    elif termo.endswith("ores"):  # promotores / promotor
+    elif termo.endswith("ores"):
         padrao = re.escape(termo[:-2]) + r"(?:es)?"
-    elif termo.endswith("cao"):  # execução / execuções
+    elif termo.endswith("cao"):
         padrao = re.escape(termo) + "|" + re.escape(termo[:-3] + "coes")
-    elif termo.endswith("s"):  # relatórios / relatório, metas / meta
+    elif termo.endswith("s"):
         padrao = re.escape(termo[:-1]) + r"s?"
     else:
         padrao = re.escape(termo) + r"s?"
@@ -66,13 +74,14 @@ def analisar(banco, texto_vaga):
             if palavra not in todas:
                 todas.append(palavra)
     cobertas = [p for p in todas if termo_na_vaga(vaga, p)]
-    # ordena experiencias pela quantidade de palavras da vaga que cobrem
-    pontuadas = []
-    for exp in banco["experiencias"]:
-        pontos = sum(1 for p in exp["palavras_chave"] if termo_na_vaga(vaga, p))
-        pontuadas.append((pontos, exp))
-    pontuadas.sort(key=lambda x: -x[0])
-    return cobertas, [e for _, e in pontuadas]
+    # requisitos da vaga: termos do banco + requisitos comuns citados
+    citados = list(cobertas)
+    for req in REQUISITOS_COMUNS:
+        if termo_na_vaga(vaga, req) and sem_acento(req) not in [sem_acento(c) for c in citados]:
+            citados.append(req)
+    faltantes = [r for r in citados if r not in cobertas]
+    nota = round(100 * len(cobertas) / len(citados)) if citados else 0
+    return cobertas, faltantes, nota
 
 
 def montar_resumo(banco, cobertas):
@@ -80,6 +89,46 @@ def montar_resumo(banco, cobertas):
         return (banco["resumo_base"] + " Experiência diretamente relacionada a: "
                 + ", ".join(cobertas[:8]) + ".")
     return banco["resumo_base"]
+
+
+def reescrever_com_ia(chave, banco, texto_vaga):
+    """Reescreve o resumo na linguagem da vaga usando Gemini (opcional)."""
+    if not chave or requests is None:
+        return None
+    prompt = (
+        "Reescreva o resumo profissional abaixo em português, em até 5 linhas, "
+        "usando as palavras-chave da vaga, SEM inventar nenhuma experiência, "
+        "cargo ou número que não esteja no resumo original. Seja direto, sem "
+        "firula corporativa.\n\nRESUMO ORIGINAL:\n" + banco["resumo_base"]
+        + "\n\nVAGA:\n" + texto_vaga[:4000])
+    try:
+        r = requests.post(
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            "gemini-2.0-flash:generateContent",
+            params={"key": chave},
+            json={"contents": [{"parts": [{"text": prompt}]}]},
+            timeout=40)
+        dados = r.json()
+        return dados["candidates"][0]["content"]["parts"][0]["text"].strip()
+    except Exception:
+        return None
+
+
+def carta_apresentacao(banco, empresa, cargo, cobertas):
+    termos = ", ".join(cobertas[:5]) if cobertas else "merchandising e gestão de equipes de campo"
+    return (
+        f"Prezados,\n\n"
+        f"Meu nome é {banco['nome']}, sou Coordenador de Marketing/Merchandising "
+        f"em Poços de Caldas/MG e me candidato à vaga de {cargo}"
+        + (f" na {empresa}" if empresa else "") + ".\n\n"
+        f"Coordeno equipes de promotores em MG/SP, com auditorias de ponto de venda, "
+        f"acompanhamento de metas e indicadores e automações internas com Python e "
+        f"inteligência artificial. Minha experiência se relaciona diretamente com: "
+        f"{termos}.\n\n"
+        f"Tenho pós-graduação em Inteligência Artificial e em Marketing Digital, e "
+        f"tecnólogo em Marketing. Fico à disposição para uma conversa.\n\n"
+        f"Atenciosamente,\n{banco['nome']}\n"
+        f"{banco.get('telefone', '')} | {banco.get('email', '')}\n{banco['linkedin']}")
 
 
 def gerar_pdf(banco, resumo, experiencias):
@@ -138,15 +187,39 @@ def gerar_pdf(banco, resumo, experiencias):
     return bytes(pdf.output())
 
 
-def main():
-    st.set_page_config(page_title="Currículo adaptado à vaga", layout="centered")
-    st.title("Currículo adaptado à vaga")
-    st.write("Cole o texto da vaga ou o link. O programa cruza com seu banco "
-             "de experiências e gera o PDF e os textos para colar na Gupy.")
-    banco = carregar_banco()
+def buscar_vagas_gupy(termo, limite=30):
+    if requests is None:
+        return []
+    try:
+        r = requests.get(
+            "https://portal.gupy.io/api/job-search/jobs",
+            params={"jobName": termo, "limit": limite, "offset": 0},
+            timeout=25, headers={"User-Agent": "Mozilla/5.0"})
+        return r.json().get("data", [])
+    except Exception:
+        return []
 
+
+def historico():
+    if "historico" not in st.session_state:
+        st.session_state.historico = []
+    return st.session_state.historico
+
+
+def registrar(empresa, cargo, link, nota):
+    historico().append({
+        "data": date.today().isoformat(),
+        "empresa": empresa, "cargo": cargo, "link": link, "aderencia": nota,
+    })
+
+
+def aba_gerar(banco, chave_ia):
+    st.write("Cole o texto da vaga ou o link. O programa cruza com seu banco, "
+             "mostra a aderência e gera o PDF, a carta e os textos da Gupy.")
+    empresa = st.text_input("Empresa (para a carta e o histórico)")
+    cargo = st.text_input("Cargo da vaga")
     link = st.text_input("Link da vaga (opcional)")
-    texto_vaga = st.text_area("Texto da vaga", height=220,
+    texto_vaga = st.text_area("Texto da vaga", height=200,
                               placeholder="Cole aqui a descrição completa da vaga...")
 
     if st.button("Analisar e gerar currículo", type="primary"):
@@ -155,20 +228,25 @@ def main():
             if len(baixado) > len(texto_vaga):
                 texto_vaga = baixado
         if len(texto_vaga.strip()) < 50:
-            st.error("Cole o texto da vaga (o link sozinho nem sempre abre, "
-                     "a Gupy costuma bloquear leitura automática).")
+            st.error("Cole o texto da vaga (o link sozinho nem sempre abre).")
             return
 
-        cobertas, experiencias = analisar(banco, texto_vaga)
+        cobertas, faltantes, nota = analisar(banco, texto_vaga)
         resumo = montar_resumo(banco, cobertas)
+        if chave_ia:
+            reescrito = reescrever_com_ia(chave_ia, banco, texto_vaga)
+            if reescrito:
+                resumo = reescrito
+                st.info("Resumo reescrito com IA na linguagem da vaga. Confira "
+                        "se está tudo verdade antes de enviar.")
 
-        st.subheader("Aderência")
+        st.subheader(f"Aderência: {nota}%")
+        st.progress(nota / 100)
         if cobertas:
-            st.success(f"Seu banco cobre {len(cobertas)} termos da vaga: "
-                       + ", ".join(cobertas))
-        else:
-            st.warning("Nenhum termo do banco apareceu na vaga. Confira se "
-                       "colou a descrição completa.")
+            st.success(f"Você cobre {len(cobertas)} termos: " + ", ".join(cobertas))
+        if faltantes:
+            st.warning("A vaga pede e seu banco não cobre: " + ", ".join(faltantes)
+                       + ". Se você tem isso e não está no banco, me avise para incluir.")
 
         st.subheader("Resumo gerado")
         st.write(resumo)
@@ -178,15 +256,119 @@ def main():
                            file_name="curriculo-benedito.pdf",
                            mime="application/pdf")
 
+        st.subheader("Carta de apresentação")
+        st.text_area("Carta", carta_apresentacao(banco, empresa, cargo or "a vaga", cobertas),
+                     height=220)
+
         st.subheader("Textos para colar na Gupy")
-        st.text_area("Campo Habilidades", ", ".join(banco["habilidades"]),
-                     height=80)
+        st.text_area("Campo Habilidades", ", ".join(banco["habilidades"]), height=80)
         experiencias_texto = "\n\n".join(
             f"{e['cargo']} - {e['empresa']} ({e['periodo']})\n"
             + "\n".join("- " + a for a in e["atividades"])
             for e in banco["experiencias"])
         st.text_area("Campo Experiências", experiencias_texto, height=240)
         st.text_area("Campo Sobre você", resumo, height=110)
+
+        if st.button("✅ Marcar como candidatura enviada"):
+            registrar(empresa, cargo, link, nota)
+            st.success("Guardado no histórico. Baixe o backup na aba Histórico.")
+
+
+def aba_buscar(banco):
+    st.write("Varre o portal da Gupy (todas as empresas) pelos termos abaixo e "
+             "calcula sua aderência em cada vaga. O LinkedIn não permite varredura "
+             "automática sem risco de bloquear sua conta, então gero os links de "
+             "busca prontos para você abrir logado.")
+    termos = st.text_input(
+        "Termos de busca (separados por vírgula)",
+        "merchandising, trade marketing, coordenador de promotores, supervisor de merchandising")
+    filtro = st.radio("Mostrar", ["Todas", "Remotas ou MG", "Só remotas"], horizontal=True)
+
+    if st.button("🔎 Varrer vagas", type="primary"):
+        vagas = []
+        vistos = set()
+        for termo in [t.strip() for t in termos.split(",") if t.strip()]:
+            for vaga in buscar_vagas_gupy(termo):
+                if vaga["id"] not in vistos:
+                    vistos.add(vaga["id"])
+                    vagas.append(vaga)
+        resultado = []
+        for vaga in vagas:
+            texto = (vaga.get("name", "") + " " + (vaga.get("description") or "")
+                     + " " + (vaga.get("prerequisites") or ""))
+            texto = re.sub(r"<[^>]+>", " ", texto)
+            _, _, nota = analisar(banco, texto)
+            resultado.append((nota, vaga))
+        resultado.sort(key=lambda x: -x[0])
+        st.session_state.vagas = resultado
+
+    for nota, vaga in st.session_state.get("vagas", []):
+        remoto = vaga.get("workplaceType") == "remote"
+        mg = sem_acento(vaga.get("state", "")) in ("minas gerais", "mg")
+        if filtro == "Só remotas" and not remoto:
+            continue
+        if filtro == "Remotas ou MG" and not (remoto or mg):
+            continue
+        ja_enviou = any(h["link"] == vaga.get("jobUrl") for h in historico())
+        st.markdown(
+            f"**{nota}%** — [{vaga['name'].strip()}]({vaga.get('jobUrl', '')})  \n"
+            f"{vaga.get('careerPageName', '')} | {vaga.get('city', '')}/{vaga.get('state', '')} "
+            f"| {'remoto' if remoto else vaga.get('workplaceType', '')}"
+            + ("  \n✅ **já enviada**" if ja_enviou else ""))
+        if not ja_enviou and st.button("Marcar enviada", key=f"env-{vaga['id']}"):
+            registrar(vaga.get("careerPageName", ""), vaga["name"].strip(),
+                      vaga.get("jobUrl", ""), nota)
+            st.rerun()
+
+    st.subheader("Buscas prontas no LinkedIn")
+    for termo in [t.strip() for t in termos.split(",") if t.strip()]:
+        q = urllib.parse.quote(termo)
+        st.markdown(f"- [{termo} — Brasil](https://www.linkedin.com/jobs/search/?keywords={q}&location=Brasil)"
+                    f" | [remoto](https://www.linkedin.com/jobs/search/?keywords={q}&f_WT=2)")
+
+
+def aba_historico():
+    st.write("Candidaturas que você marcou como enviadas. O Streamlit gratuito "
+             "apaga a memória quando o app dorme, então baixe o backup e "
+             "reimporte quando precisar.")
+    hist = historico()
+    if hist:
+        st.dataframe(hist, use_container_width=True)
+    else:
+        st.info("Nenhuma candidatura registrada ainda.")
+    st.download_button("⬇️ Baixar backup do histórico",
+                       data=json.dumps(hist, ensure_ascii=False, indent=2),
+                       file_name="historico-candidaturas.json",
+                       mime="application/json")
+    arquivo = st.file_uploader("Importar backup do histórico", type="json")
+    if arquivo is not None:
+        try:
+            st.session_state.historico = json.load(arquivo)
+            st.success("Histórico importado.")
+        except Exception:
+            st.error("Arquivo inválido.")
+
+
+def main():
+    st.set_page_config(page_title="Currículo adaptado à vaga", layout="centered")
+    st.title("Currículo adaptado à vaga")
+    banco = carregar_banco()
+    chave_ia = st.sidebar.text_input(
+        "Chave de IA Gemini (opcional, para reescrever o resumo)",
+        type="password",
+        help="Gratuita em aistudio.google.com. Sem chave, o programa usa o resumo padrão.")
+    if not chave_ia:
+        try:
+            chave_ia = st.secrets.get("GEMINI_API_KEY", "")
+        except Exception:
+            chave_ia = ""
+    aba1, aba2, aba3 = st.tabs(["📄 Gerar currículo", "🔎 Buscar vagas", "🗂️ Histórico"])
+    with aba1:
+        aba_gerar(banco, chave_ia)
+    with aba2:
+        aba_buscar(banco)
+    with aba3:
+        aba_historico()
 
 
 if __name__ == "__main__":
