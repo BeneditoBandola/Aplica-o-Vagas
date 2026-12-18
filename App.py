@@ -109,8 +109,12 @@ def reescrever_com_ia(chave, banco, texto_vaga):
             json={"contents": [{"parts": [{"text": prompt}]}]},
             timeout=40)
         dados = r.json()
+        if "candidates" not in dados:
+            st.warning("A IA respondeu com erro: " + str(dados)[:300])
+            return None
         return dados["candidates"][0]["content"]["parts"][0]["text"].strip()
-    except Exception:
+    except Exception as erro:
+        st.warning(f"Não consegui falar com a IA: {erro}")
         return None
 
 
@@ -426,6 +430,10 @@ def main():
             chave_ia = st.secrets.get("GEMINI_API_KEY", "")
         except Exception:
             chave_ia = ""
+    if chave_ia:
+        st.sidebar.success("✅ Chave de IA carregada")
+    else:
+        st.sidebar.info("Sem chave de IA: resumo padrão")
     aba1, aba2, aba3 = st.tabs(["📄 Gerar currículo", "🔎 Buscar vagas", "🗂️ Histórico"])
     with aba1:
         aba_gerar(banco, chave_ia)
