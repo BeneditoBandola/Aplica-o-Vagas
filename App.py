@@ -200,6 +200,19 @@ def buscar_vagas_gupy(termo, limite=30):
         return []
 
 
+def buscar_vagas_remotive(termo, limite=20):
+    """Vagas remotas do Remotive (API pública, sem chave)."""
+    if requests is None:
+        return []
+    try:
+        r = requests.get("https://remotive.com/api/remote-jobs",
+                         params={"search": termo, "limit": limite},
+                         timeout=25, headers={"User-Agent": "Mozilla/5.0"})
+        return r.json().get("jobs", [])
+    except Exception:
+        return []
+
+
 def historico():
     if "historico" not in st.session_state:
         st.session_state.historico = []
@@ -282,12 +295,30 @@ def aba_buscar(banco):
     termos = st.text_input(
         "Termos de busca (separados por vírgula)",
         "merchandising, trade marketing, coordenador de promotores, supervisor de merchandising")
-    filtro = st.radio("Mostrar", ["Todas", "Remotas ou MG", "Só remotas"], horizontal=True)
+    st.markdown(
+        "<style>.botao-pocos button{background-color:#FFD400 !important;"
+        "color:#000 !important;font-weight:bold !important;font-size:18px !important;"
+        "border:2px solid #B8860B !important;border-radius:10px !important;"
+        "padding:12px !important;width:100% !important}</style>",
+        unsafe_allow_html=True)
+    if "filtro_vagas" not in st.session_state:
+        st.session_state.filtro_vagas = "Todas"
+    col_pocos = st.container()
+    with col_pocos:
+        st.markdown('<div class="botao-pocos">', unsafe_allow_html=True)
+        if st.button("🟡 VARRER VAGAS EM POÇOS DE CALDAS", key="btn_pocos"):
+            st.session_state.filtro_vagas = "Poços de Caldas"
+        st.markdown("</div>", unsafe_allow_html=True)
+    filtro = st.radio("Mostrar", ["Todas", "Poços de Caldas", "Remotas ou MG", "Só remotas"],
+                      horizontal=True, key="filtro_vagas")
 
     if st.button("🔎 Varrer vagas", type="primary"):
         vagas = []
         vistos = set()
-        for termo in [t.strip() for t in termos.split(",") if t.strip()]:
+        lista_termos = [t.strip() for t in termos.split(",") if t.strip()]
+        if filtro == "Poços de Caldas":
+            lista_termos = lista_termos + ["Poços de Caldas"]
+        for termo in lista_termos:
             for vaga in buscar_vagas_gupy(termo):
                 if vaga["id"] not in vistos:
                     vistos.add(vaga["id"])
@@ -305,6 +336,9 @@ def aba_buscar(banco):
     for nota, vaga in st.session_state.get("vagas", []):
         remoto = vaga.get("workplaceType") == "remote"
         mg = sem_acento(vaga.get("state", "")) in ("minas gerais", "mg")
+        pocos = "pocos de caldas" in sem_acento(vaga.get("city", ""))
+        if filtro == "Poços de Caldas" and not pocos:
+            continue
         if filtro == "Só remotas" and not remoto:
             continue
         if filtro == "Remotas ou MG" and not (remoto or mg):
@@ -324,7 +358,37 @@ def aba_buscar(banco):
     for termo in [t.strip() for t in termos.split(",") if t.strip()]:
         q = urllib.parse.quote(termo)
         st.markdown(f"- [{termo} — Brasil](https://www.linkedin.com/jobs/search/?keywords={q}&location=Brasil)"
-                    f" | [remoto](https://www.linkedin.com/jobs/search/?keywords={q}&f_WT=2)")
+                    f" | [remoto](https://www.linkedin.com/jobs/search/?keywords={q}&f_WT=2)"
+                    f" | [Poços de Caldas](https://www.linkedin.com/jobs/search/?keywords={q}&location=Po%C3%A7os%20de%20Caldas%2C%20Minas%20Gerais%2C%20Brasil)")
+
+    st.subheader("Buscas prontas em outros sites")
+    st.write("Esses sites não têm busca automática liberada, então gero os links "
+             "já com seu termo e com Poços de Caldas. É só abrir e olhar.")
+    for termo in [t.strip() for t in termos.split(",") if t.strip()]:
+        q = urllib.parse.quote(termo)
+        qp = urllib.parse.quote(termo + " Poços de Caldas")
+        st.markdown(
+            f"**{termo}**  \n"
+            f"[Indeed](https://br.indeed.com/jobs?q={q}&l=Po%C3%A7os+de+Caldas%2C+MG) | "
+            f"[Catho](https://www.catho.com.br/vagas/{q}/pocos-de-caldas-mg/) | "
+            f"[InfoJobs](https://www.infojobs.com.br/vagas-de-emprego-em-pocos-de-caldas,-mg.aspx) | "
+            f"[Vagas.com](https://www.vagas.com.br/vagas-de-{q}-em-pocos-de-caldas) | "
+            f"[Trabalha Brasil](https://www.trabalhabrasil.com.br/vagas-empregos-em-pocos-de-caldas-mg/{q}) | "
+            f"[Google Empregos](https://www.google.com/search?q=vagas+{qp})")
+
+    st.subheader("Vagas remotas do Remotive")
+    if st.button("🌎 Varrer vagas remotas"):
+        achadas = []
+        for termo in [t.strip() for t in termos.split(",") if t.strip()]:
+            for vaga in buscar_vagas_remotive(termo):
+                texto = re.sub(r"<[^>]+>", " ", vaga.get("description") or "")
+                _, _, nota = analisar(banco, vaga.get("title", "") + " " + texto)
+                achadas.append((nota, vaga))
+        achadas.sort(key=lambda x: -x[0])
+        st.session_state.vagas_remotive = achadas
+    for nota, vaga in st.session_state.get("vagas_remotive", []):
+        st.markdown(f"**{nota}%** — [{vaga.get('title', '')}]({vaga.get('url', '')})  \n"
+                    f"{vaga.get('company_name', '')} | remoto | {vaga.get('candidate_required_location', '')}")
 
 
 def aba_historico():
