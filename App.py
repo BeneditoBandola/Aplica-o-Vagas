@@ -42,6 +42,23 @@ def baixar_texto_do_link(url):
         return ""
 
 
+def termo_na_vaga(vaga, palavra):
+    # Casa a palavra inteira (singular ou plural), para "ia" não casar
+    # dentro de "confeitaria" nem "meta" dentro de "metal".
+    termo = sem_acento(palavra).strip()
+    if termo.endswith("coes"):  # operações / operação
+        padrao = re.escape(termo[:-4] + "cao") + "|" + re.escape(termo)
+    elif termo.endswith("ores"):  # promotores / promotor
+        padrao = re.escape(termo[:-2]) + r"(?:es)?"
+    elif termo.endswith("cao"):  # execução / execuções
+        padrao = re.escape(termo) + "|" + re.escape(termo[:-3] + "coes")
+    elif termo.endswith("s"):  # relatórios / relatório, metas / meta
+        padrao = re.escape(termo[:-1]) + r"s?"
+    else:
+        padrao = re.escape(termo) + r"s?"
+    return re.search(r"\b(?:" + padrao + r")\b", vaga) is not None
+
+
 def analisar(banco, texto_vaga):
     vaga = sem_acento(texto_vaga)
     todas = []
@@ -49,11 +66,11 @@ def analisar(banco, texto_vaga):
         for palavra in exp["palavras_chave"]:
             if palavra not in todas:
                 todas.append(palavra)
-    cobertas = [p for p in todas if sem_acento(p) in vaga]
+    cobertas = [p for p in todas if termo_na_vaga(vaga, p)]
     # ordena experiencias pela quantidade de palavras da vaga que cobrem
     pontuadas = []
     for exp in banco["experiencias"]:
-        pontos = sum(1 for p in exp["palavras_chave"] if sem_acento(p) in vaga)
+        pontos = sum(1 for p in exp["palavras_chave"] if termo_na_vaga(vaga, p))
         pontuadas.append((pontos, exp))
     pontuadas.sort(key=lambda x: -x[0])
     return cobertas, [e for _, e in pontuadas]
@@ -69,40 +86,57 @@ def montar_resumo(banco, cobertas):
 def gerar_pdf(banco, resumo, experiencias):
     from fpdf import FPDF
     pdf = FPDF(format="A4")
-    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.set_margins(18, 16, 18)
+    pdf.set_auto_page_break(auto=True, margin=16)
     pdf.add_page()
+    AZUL = (31, 78, 120)
+    CINZA = (90, 90, 90)
 
-    def texto(t, tamanho=11, estilo="", altura=6):
+    def limpo(t):
+        return str(t).encode("latin-1", "replace").decode("latin-1")
+
+    def texto(t, tamanho=11, estilo="", altura=6, cor=(0, 0, 0), recuo=0):
         pdf.set_font("helvetica", estilo, tamanho)
-        pdf.set_x(pdf.l_margin)
-        pdf.multi_cell(0, altura, t.encode("latin-1", "replace").decode("latin-1"),
-                       new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(*cor)
+        pdf.set_x(pdf.l_margin + recuo)
+        pdf.multi_cell(0, altura, limpo(t), new_x="LMARGIN", new_y="NEXT")
 
-    texto(banco["nome"], 16, "B", 8)
+    def secao(titulo):
+        pdf.ln(5)
+        texto(titulo, 12, "B", 7, AZUL)
+        pdf.set_draw_color(*AZUL)
+        pdf.set_line_width(0.4)
+        pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
+        pdf.ln(3)
+
+    texto(banco["nome"], 18, "B", 9, AZUL)
     contato = banco["cidade"]
     if banco.get("telefone"):
-        contato += " | " + banco["telefone"]
+        contato += "  |  " + banco["telefone"]
     if banco.get("email"):
-        contato += " | " + banco["email"]
-    texto(contato, 10)
-    texto(banco["linkedin"], 10)
-    pdf.ln(4)
-    texto("RESUMO", 12, "B", 7)
-    texto(resumo)
-    pdf.ln(3)
-    texto("EXPERIÊNCIA PROFISSIONAL", 12, "B", 7)
+        contato += "  |  " + banco["email"]
+    texto(contato, 10, "", 5, CINZA)
+    texto(banco["linkedin"], 10, "", 5, CINZA)
+
+    secao("RESUMO")
+    texto(resumo, 11, "", 6)
+
+    secao("EXPERIÊNCIA PROFISSIONAL")
     for exp in experiencias:
-        texto(f"{exp['cargo']} - {exp['empresa']} ({exp['periodo']})", 11, "B")
-        texto(exp["local"], 10)
+        texto(exp["cargo"], 12, "B", 6)
+        texto(f"{exp['empresa']}  |  {exp['periodo']}  |  {exp['local']}",
+              10, "I", 5, CINZA)
+        pdf.ln(1)
         for atividade in exp["atividades"]:
-            texto("- " + atividade)
-        pdf.ln(2)
-    texto("FORMAÇÃO", 12, "B", 7)
+            texto("-  " + atividade, 11, "", 6, recuo=4)
+        pdf.ln(3)
+
+    secao("FORMAÇÃO")
     for item in banco["formacao"]:
-        texto("- " + item)
-    pdf.ln(3)
-    texto("HABILIDADES", 12, "B", 7)
-    texto(", ".join(banco["habilidades"]) + ".")
+        texto("-  " + item, 11, "", 6, recuo=4)
+
+    secao("HABILIDADES")
+    texto(", ".join(banco["habilidades"]) + ".", 11, "", 6)
     return bytes(pdf.output())
 
 
@@ -141,7 +175,7 @@ def main():
         st.subheader("Resumo gerado")
         st.write(resumo)
 
-        pdf = gerar_pdf(banco, resumo, experiencias)
+        pdf = gerar_pdf(banco, resumo, banco["experiencias"])
         st.download_button("⬇️ Baixar currículo em PDF", data=pdf,
                            file_name="curriculo-benedito.pdf",
                            mime="application/pdf")
@@ -152,7 +186,7 @@ def main():
         experiencias_texto = "\n\n".join(
             f"{e['cargo']} - {e['empresa']} ({e['periodo']})\n"
             + "\n".join("- " + a for a in e["atividades"])
-            for e in experiencias)
+            for e in banco["experiencias"])
         st.text_area("Campo Experiências", experiencias_texto, height=240)
         st.text_area("Campo Sobre você", resumo, height=110)
 
