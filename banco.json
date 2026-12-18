@@ -1,22 +1,139 @@
-▼
-{7}
-cidade:
-"Poços de Caldas/MG"
-
-▶
-experiencias:
-[5]
-
-▶
-formacao:
-[3]
-
-▶
-habilidades:
-[9]
-linkedin:
-"https://www.linkedin.com/in/benedito-bandola-6046806b/"
-nome:
-"Benedito Bandola de Oliveira Silva"
-resumo_base:
-"Coordenador de Merchandising/Marketing com experiência em coordenação de equipes de campo, auditoria de ponto de venda, acompanhamento de metas e indicadores, e automação de processos com Python e inteligência artificial. Trajetória anterior em logística, rastreamento de frotas e redes de telefonia."
+{
+  "cidade": "Poços de Caldas/MG",
+  "experiencias": [
+    {
+      "atividades": [
+        "Coordenação de equipe de promotores de merchandising em MG/SP, chegando a 11 promotores em 4 depósitos (Juiz de Fora, São José do Rio Preto, São João da Boa Vista e Poços de Caldas)",
+        "Auditorias de ponto de venda, execução de campanhas e acompanhamento de metas e indicadores para Mars Petcare e Royal Canin",
+        "Leituras de execução, preços e validade curta, com planos de ação junto à equipe de campo",
+        "Automações internas com Python e IA: especificação, teste e validação de sistemas de roteiro, fotos de execução, alertas e relatórios",
+        "Painéis e relatórios de dados de vendas e execução para gestão",
+        "Assistente Administrativo de 2018 a 2022, promovido a Coordenador de Marketing/Merchandising"
+      ],
+      "cargo": "Coordenador de Marketing / Merchandising",
+      "empresa": "Minassal Ltda",
+      "local": "Poços de Caldas/MG",
+      "palavras_chave": [
+        "merchandising",
+        "promotores",
+        "equipe de campo",
+        "auditoria",
+        "ponto de venda",
+        "pdv",
+        "metas",
+        "indicadores",
+        "kpi",
+        "campanhas",
+        "execução",
+        "preços",
+        "validade",
+        "automação",
+        "python",
+        "inteligência artificial",
+        "ia",
+        "relatórios",
+        "dados",
+        "gestão de equipe",
+        "liderança",
+        "trade marketing",
+        "vendas",
+        "distribuição"
+      ],
+      "periodo": "2018 - atual (Coordenador desde 2022)"
+    },
+    {
+      "atividades": [
+        "Manutenção e formatação de computadores e atendimento ao cliente",
+        "Serviços de impressão, cópia e digitalização"
+      ],
+      "cargo": "Proprietário / Técnico de Informática",
+      "empresa": "Ponto Com Informática (negócio próprio)",
+      "local": "Poços de Caldas/MG",
+      "palavras_chave": [
+        "informática",
+        "manutenção de computadores",
+        "atendimento ao cliente",
+        "suporte técnico",
+        "empreendedorismo"
+      ],
+      "periodo": "2014 - 2018"
+    },
+    {
+      "atividades": [
+        "Coordenação do setor de rastreamento de frotas",
+        "Gestão de rotas, ocorrências e relatórios operacionais"
+      ],
+      "cargo": "Coordenador de Rastreamento",
+      "empresa": "Companhia Brasileira de Logística - CBL Logística",
+      "local": "Poços de Caldas/MG",
+      "palavras_chave": [
+        "logística",
+        "rastreamento",
+        "frotas",
+        "rotas",
+        "coordenação",
+        "operações",
+        "relatórios",
+        "transporte"
+      ],
+      "periodo": "2008 - 2014"
+    },
+    {
+      "atividades": [
+        "Rastreamento de caminhões, criação de rotas e atendimento a motoristas",
+        "Relatórios de manutenção e ocorrências de viagem"
+      ],
+      "cargo": "Assistente de Tráfego",
+      "empresa": "Transtassi Ltda",
+      "local": "Poços de Caldas/MG",
+      "palavras_chave": [
+        "tráfego",
+        "rastreamento",
+        "rotas",
+        "transporte rodoviário",
+        "atendimento",
+        "manutenção"
+      ],
+      "periodo": "2004 - 2008"
+    },
+    {
+      "atividades": [
+        "Digitalização de mapas e projetos de rede aérea e subterrânea de telefonia",
+        "AutoCAD e sistemas DigiMUB, DigiRede e DigiSub"
+      ],
+      "cargo": "Auxiliar Técnico",
+      "empresa": "ATM Projetos de Rede Externa / Telemig",
+      "local": "Poços de Caldas/MG",
+      "palavras_chave": [
+        "telefonia",
+        "redes",
+        "autocad",
+        "mapas",
+        "projetos",
+        "cadastro técnico"
+      ],
+      "periodo": "1996 - 2002"
+    }
+  ],
+  "formacao": [
+    "Tecnólogo em Marketing - UniCesumar",
+    "Pós-graduação em Marketing Digital - UniCesumar",
+    "Técnico em Processamento de Dados"
+  ],
+  "habilidades": [
+    "Coordenação de equipes de campo",
+    "Merchandising e trade marketing",
+    "Auditoria de ponto de venda",
+    "Metas e indicadores (KPI)",
+    "Automação de processos com Python e IA",
+    "Streamlit e GitHub Pages",
+    "Planilhas e análise de dados de vendas",
+    "Logística e rastreamento de frotas",
+    "Inglês técnico para leitura"
+  ],
+  "linkedin": "https://www.linkedin.com/in/benedito-bandola-6046806b/",
+  "nome": "Benedito Bandola de Oliveira Silva",
+  "resumo_base": "Coordenador de Merchandising/Marketing com experiência em coordenação de equipes de campo, auditoria de ponto de venda, acompanhamento de metas e indicadores, e automação de processos com Python e inteligência artificial. Trajetória anterior em logística, rastreamento de frotas e redes de telefonia.",
+  "telefone": "(35) 99169-9711 (WhatsApp)",
+  "email": "beneditobandola@gmail.com"
+}
