@@ -79,7 +79,13 @@ def gerar_pdf(banco, resumo, experiencias):
                        new_x="LMARGIN", new_y="NEXT")
 
     texto(banco["nome"], 16, "B", 8)
-    texto(banco["cidade"] + " | " + banco["linkedin"], 10)
+    contato = banco["cidade"]
+    if banco.get("telefone"):
+        contato += " | " + banco["telefone"]
+    if banco.get("email"):
+        contato += " | " + banco["email"]
+    texto(contato, 10)
+    texto(banco["linkedin"], 10)
     pdf.ln(4)
     texto("RESUMO", 12, "B", 7)
     texto(resumo)
