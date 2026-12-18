@@ -22,8 +22,7 @@ def sem_acento(texto):
     return "".join(c for c in texto if unicodedata.category(c) != "Mn").lower()
 
 
-@st.cache_data
-def carregar_banco():
+def carregar_banco():  # sem cache: banco.json novo entra na hora
     with open(PASTA / "banco.json", encoding="utf-8") as f:
         return json.load(f)
 
@@ -86,8 +85,8 @@ def montar_resumo(banco, cobertas):
 def gerar_pdf(banco, resumo, experiencias):
     from fpdf import FPDF
     pdf = FPDF(format="A4")
-    pdf.set_margins(18, 16, 18)
-    pdf.set_auto_page_break(auto=True, margin=16)
+    pdf.set_margins(16, 13, 16)
+    pdf.set_auto_page_break(auto=True, margin=12)
     pdf.add_page()
     AZUL = (31, 78, 120)
     CINZA = (90, 90, 90)
@@ -102,14 +101,14 @@ def gerar_pdf(banco, resumo, experiencias):
         pdf.multi_cell(0, altura, limpo(t), new_x="LMARGIN", new_y="NEXT")
 
     def secao(titulo):
-        pdf.ln(5)
-        texto(titulo, 12, "B", 7, AZUL)
+        pdf.ln(4)
+        texto(" ".join(titulo), 11, "B", 7, AZUL)
         pdf.set_draw_color(*AZUL)
-        pdf.set_line_width(0.4)
+        pdf.set_line_width(0.25)
         pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
-        pdf.ln(3)
+        pdf.ln(2)
 
-    texto(banco["nome"], 18, "B", 9, AZUL)
+    texto(banco["nome"], 20, "B", 10, AZUL)
     contato = banco["cidade"]
     if banco.get("telefone"):
         contato += "  |  " + banco["telefone"]
@@ -119,24 +118,23 @@ def gerar_pdf(banco, resumo, experiencias):
     texto(banco["linkedin"], 10, "", 5, CINZA)
 
     secao("RESUMO")
-    texto(resumo, 11, "", 6)
+    texto(resumo, 10, "", 5)
 
     secao("EXPERIÊNCIA PROFISSIONAL")
     for exp in experiencias:
-        texto(exp["cargo"], 12, "B", 6)
+        texto(exp["cargo"], 11, "B", 5.5)
         texto(f"{exp['empresa']}  |  {exp['periodo']}  |  {exp['local']}",
               10, "I", 5, CINZA)
-        pdf.ln(1)
         for atividade in exp["atividades"]:
-            texto("-  " + atividade, 11, "", 6, recuo=4)
-        pdf.ln(3)
+            texto("-  " + atividade, 10, "", 5, recuo=4)
+        pdf.ln(1)
 
     secao("FORMAÇÃO")
     for item in banco["formacao"]:
-        texto("-  " + item, 11, "", 6, recuo=4)
+        texto("-  " + item, 10, "", 5, recuo=4)
 
     secao("HABILIDADES")
-    texto(", ".join(banco["habilidades"]) + ".", 11, "", 6)
+    texto(", ".join(banco["habilidades"]) + ".", 10, "", 5)
     return bytes(pdf.output())
 
 
